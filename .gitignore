@@ -1,0 +1,26 @@
+# Environment
+.env
+
+# Contact data — contains real phone numbers, never commit
+backend/app/data/contacts.json
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.venv/
+venv/
+
+# Audio cache (generated at runtime)
+agent/cache/*.wav
+
+# Node
+node_modules/
+frontend/dist/
+
+# Excel temp files
+~$*.xlsx
+
+# OS
+.DS_Store

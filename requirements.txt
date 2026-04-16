@@ -1,0 +1,17 @@
+# Backend
+fastapi
+uvicorn[standard]
+websockets
+pydantic
+pandas
+openpyxl
+
+# Agent
+openai
+groq
+requests
+pydub
+pyaudio
+
+# Shared
+python-dotenv

@@ -1,0 +1,6 @@
+openai
+groq
+requests
+pydub
+python-dotenv
+pyaudio
