@@ -5,14 +5,8 @@ const BOT_OPTIONS = [
   { id: 'simple',         label: 'Simple',        desc: 'One-way broadcast',      icon: '📢' },
   { id: 'interactive',    label: 'Interactive',    desc: 'Yes / No confirmation',  icon: '🔔' },
   { id: 'conversational', label: 'Conversational', desc: 'Full LLM conversation',  icon: '🤖' },
-  { id: 'ramadan',        label: 'Ramadan',        desc: 'Seasonal greeting',       icon: '🌙' },
 ]
 
-const PERSONA_OPTIONS = [
-  { id: 'order_update', label: 'Order Updates', desc: 'Cairo Couriers — Sami',  icon: '📦' },
-  { id: 'ramadan',      label: 'Ramadan',        desc: 'Greeting — default',     icon: '✨' },
-  { id: 'ramadan_v2',   label: 'Ramadan v2',     desc: 'Greeting — Karim',       icon: '🌟' },
-]
 
 function ProgressBar({ called, total }) {
   const pct = total === 0 ? 0 : Math.round((called / total) * 100)
@@ -32,9 +26,9 @@ function ProgressBar({ called, total }) {
   )
 }
 
-export default function CampaignPanel({ campaign, contacts, onRefresh }) {
+export default function CampaignPanel({ campaign, contacts, personas = [], onRefresh }) {
   const [botType,  setBotType]  = useState('conversational')
-  const [persona,  setPersona]  = useState('order_update')
+  const [persona,  setPersona]  = useState(personas[0]?.name ?? 'order_update')
   const [loading,  setLoading]  = useState(false)
   const [error,    setError]    = useState(null)
 
@@ -120,29 +114,32 @@ export default function CampaignPanel({ campaign, contacts, onRefresh }) {
         {/* Persona */}
         <div className="space-y-2">
           <p className="text-slate-500 text-xs font-medium uppercase tracking-wider">Persona</p>
-          <div className="space-y-1.5">
-            {PERSONA_OPTIONS.map(opt => (
-              <button
-                key={opt.id}
-                onClick={() => !isRunning && setPersona(opt.id)}
-                disabled={isRunning}
-                className={`w-full text-left px-3 py-2.5 rounded-lg border transition-all duration-150 flex items-center gap-3 ${
-                  persona === opt.id
-                    ? 'border-violet-500/70 bg-violet-950/70 text-violet-300'
-                    : 'border-slate-700/60 bg-slate-800/50 text-slate-400 hover:border-slate-600 hover:bg-slate-800'
-                } ${isRunning ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
-              >
-                <span className="text-base">{opt.icon}</span>
-                <div className="min-w-0 flex-1">
-                  <p className="font-medium text-xs">{opt.label}</p>
-                  <p className="text-xs opacity-50 truncate">{opt.desc}</p>
-                </div>
-                {persona === opt.id && (
-                  <span className="text-violet-400 text-xs flex-shrink-0">✓</span>
-                )}
-              </button>
-            ))}
-          </div>
+          {personas.length === 0 ? (
+            <p className="text-slate-600 text-xs px-1">No personas yet — create one below</p>
+          ) : (
+            <div className="space-y-1.5">
+              {personas.map(p => (
+                <button
+                  key={p.name}
+                  onClick={() => !isRunning && setPersona(p.name)}
+                  disabled={isRunning}
+                  className={`w-full text-left px-3 py-2.5 rounded-lg border transition-all duration-150 flex items-center gap-3 ${
+                    persona === p.name
+                      ? 'border-violet-500/70 bg-violet-950/70 text-violet-300'
+                      : 'border-slate-700/60 bg-slate-800/50 text-slate-400 hover:border-slate-600 hover:bg-slate-800'
+                  } ${isRunning ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium text-xs font-mono">{p.name}</p>
+                    <p className="text-xs opacity-50 truncate">{p.content.split('\n')[0]}</p>
+                  </div>
+                  {persona === p.name && (
+                    <span className="text-violet-400 text-xs flex-shrink-0">✓</span>
+                  )}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Error */}

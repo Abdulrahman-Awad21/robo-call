@@ -45,7 +45,6 @@ BOT_MODULES = {
     "simple":          "bots.simple_bot",
     "interactive":     "bots.interactive_bot",
     "conversational":  "bots.conversational_bot",
-    "ramadan":         "bots.ramadan_bot",
 }
 
 

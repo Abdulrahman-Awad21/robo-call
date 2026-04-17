@@ -291,7 +291,7 @@ LLM text response
                               │
                      Whisper API → transcript → LLM
 ```
-
+![alt text](<The Analog.jpg>)
 ---
 
 ## 7. Project Structure

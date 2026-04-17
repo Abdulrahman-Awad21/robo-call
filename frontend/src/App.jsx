@@ -2,8 +2,9 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import Header from './components/Header.jsx'
 import CampaignPanel from './components/CampaignPanel.jsx'
 import ContactManager from './components/ContactManager.jsx'
+import PersonaManager from './components/PersonaManager.jsx'
 import ActivityFeed from './components/ActivityFeed.jsx'
-import { getContacts, getCampaign, getLogs, WS_URL } from './api/client.js'
+import { getContacts, getCampaign, getLogs, getPersonas, WS_URL } from './api/client.js'
 
 const POLL_ONLINE  = 5_000   // poll every 5s when backend is up
 const POLL_OFFLINE = 10_000  // retry every 10s when backend is down
@@ -12,6 +13,7 @@ export default function App() {
   const [contacts,      setContacts]      = useState([])
   const [campaign,      setCampaign]      = useState({ status: 'idle' })
   const [logs,          setLogs]          = useState([])
+  const [personas,      setPersonas]      = useState([])
   const [wsConnected,   setWsConnected]   = useState(false)
   const [backendOnline, setBackendOnline] = useState(null)
 
@@ -27,6 +29,10 @@ export default function App() {
 
   const loadLogs = useCallback(async () => {
     try { setLogs(await getLogs()) } catch {}
+  }, [])
+
+  const loadPersonas = useCallback(async () => {
+    try { setPersonas(await getPersonas()) } catch {}
   }, [])
 
   // Returns true if backend responded, false if not
@@ -59,6 +65,7 @@ export default function App() {
         setBackendOnline(true)
         loadContacts()
         loadLogs()
+        loadPersonas()
         startPolling(POLL_ONLINE)
       } else if (!ok && onlineRef.current) {
         // Backend just went offline
@@ -67,20 +74,22 @@ export default function App() {
         startPolling(POLL_OFFLINE)
       }
     }, interval)
-  }, [loadCampaign, loadContacts, loadLogs])
+  }, [loadCampaign, loadContacts, loadLogs, loadPersonas])
 
   // ── WebSocket ─────────────────────────────────────────────────────────────
 
   useEffect(() => {
     let reconnectTimer = null
+    let destroyed = false
 
     function connect() {
       const ws = new WebSocket(WS_URL)
       wsRef.current = ws
 
-      ws.onopen = () => setWsConnected(true)
+      ws.onopen = () => { if (!destroyed) setWsConnected(true) }
 
       ws.onmessage = (event) => {
+        if (destroyed) return
         const msg = JSON.parse(event.data)
         if (msg.type === 'log') {
           const { type, ...entry } = msg
@@ -93,6 +102,7 @@ export default function App() {
       }
 
       ws.onclose = () => {
+        if (destroyed) return
         setWsConnected(false)
         reconnectTimer = setTimeout(connect, 3000)
       }
@@ -102,6 +112,7 @@ export default function App() {
 
     connect()
     return () => {
+      destroyed = true
       clearTimeout(reconnectTimer)
       wsRef.current?.close()
     }
@@ -119,6 +130,7 @@ export default function App() {
       if (ok) {
         loadContacts()
         loadLogs()
+        loadPersonas()
         startPolling(POLL_ONLINE)
       } else {
         startPolling(POLL_OFFLINE)
@@ -149,11 +161,17 @@ export default function App() {
       )}
 
       <main className="flex-1 p-4 md:p-6 grid grid-cols-1 lg:grid-cols-5 gap-4 min-h-0">
-        <div className="lg:col-span-2 flex flex-col gap-4">
+        <div className="lg:col-span-2 flex flex-col gap-4 overflow-y-auto">
           <CampaignPanel
             campaign={campaign}
             contacts={contacts}
+            personas={personas}
             onRefresh={refreshAll}
+          />
+          <PersonaManager
+            personas={personas}
+            onRefresh={loadPersonas}
+            disabled={campaign?.status === 'running'}
           />
           <ContactManager
             contacts={contacts}

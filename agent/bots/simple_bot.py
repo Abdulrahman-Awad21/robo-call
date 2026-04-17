@@ -17,6 +17,19 @@ from config import (
 
 CACHE_DIR = pathlib.Path(__file__).parent.parent / "cache"
 
+_current_contact = None
+
+
+def _post_event(level, message):
+    try:
+        requests.post(
+            f"{API_URL}/api/logs",
+            json={"level": level, "message": message, "contact": _current_contact},
+            timeout=3,
+        )
+    except Exception:
+        pass
+
 
 def ensure_cache_dir():
     CACHE_DIR.mkdir(exist_ok=True)
@@ -64,9 +77,9 @@ def play_audio(file_path):
     if not USE_AUDIO_CABLE:
         time.sleep(1)
         os.system("adb shell input keyevent KEYCODE_SPEAKERPHONE")
-    exit_code = os.system(f"aplay -q {file_path}")
+    exit_code = os.system(f'aplay -q "{file_path}"')
     if exit_code != 0:
-        os.system(f"mpg123 -q {file_path}")
+        os.system(f'mpg123 -q "{file_path}"')
 
 
 def process_queue():
@@ -104,11 +117,14 @@ def process_queue():
 
 def handle_call(contact):
     """Standard entry point used by the orchestrator. Accepts {Name, Phone} format."""
+    global _current_contact
     name  = contact["Name"]
     phone = contact["Phone"]
+    _current_contact = name
     CACHE_DIR.mkdir(exist_ok=True)
 
     message = f"السلام عليكم {name}، طلبك في طريقه إليك. شكراً لتسوقك معنا!"
+    _post_event("bot", message)
     audio_file = generate_voice(message, name)
 
     if audio_file:

@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from .routes.contacts import router as contacts_router
 from .routes.campaign import router as campaign_router
 from .routes.logs import router as logs_router
+from .routes.personas import router as personas_router
 from .core.ws_manager import manager
 
 app = FastAPI(
@@ -23,6 +24,7 @@ app.add_middleware(
 app.include_router(contacts_router)
 app.include_router(campaign_router)
 app.include_router(logs_router)
+app.include_router(personas_router)
 
 
 @app.websocket("/ws")

@@ -11,6 +11,7 @@ async function req(path, options = {}) {
     const err = await res.json().catch(() => ({ detail: res.statusText }))
     throw new Error(err.detail || 'Request failed')
   }
+  if (res.status === 204) return null
   return res.json()
 }
 
@@ -28,3 +29,9 @@ export const stopCampaign  = ()       => req('/api/campaign/stop',  { method: 'P
 // Logs
 export const getLogs   = () => req('/api/logs')
 export const clearLogs = () => req('/api/logs', { method: 'DELETE' })
+
+// Personas
+export const getPersonas    = ()                    => req('/api/personas')
+export const createPersona  = (name, content)       => req('/api/personas',        { method: 'POST',   body: JSON.stringify({ name, content }) })
+export const updatePersona  = (name, content)       => req(`/api/personas/${name}`, { method: 'PUT',    body: JSON.stringify({ content }) })
+export const deletePersona  = (name)                => req(`/api/personas/${name}`, { method: 'DELETE' })

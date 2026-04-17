@@ -21,9 +21,23 @@ from config import (
 CACHE_DIR = pathlib.Path(__file__).parent.parent / "cache"
 PERSONAS_DIR = pathlib.Path(__file__).parent.parent / "personas"
 
+_current_contact = None
+
+
+def _post_event(level, message):
+    try:
+        requests.post(
+            f"{API_URL}/api/logs",
+            json={"level": level, "message": message, "contact": _current_contact},
+            timeout=3,
+        )
+    except Exception:
+        pass
+
 
 def speak(text):
     print(f"   [BOT SAYS] '{text}'")
+    _post_event("bot", text)
     filename = CACHE_DIR / f"{hash(text)}.wav"
 
     if not filename.exists():
@@ -42,7 +56,7 @@ def speak(text):
             print(f"   [ERROR] TTS request failed: {e}")
             return False
 
-    os.system(f"play -q {filename}")
+    os.system(f'play -q "{filename}"')
     return True
 
 
@@ -73,6 +87,7 @@ def listen_and_transcribe():
         if response.status_code == 200:
             text = response.json().get("text", "")
             print(f"   [USER SAID] '{text}'")
+            _post_event("user", text)
             return text
         print(f"   [ERROR] STT API failed: {response.text}")
     except requests.exceptions.RequestException as e:
@@ -107,11 +122,14 @@ def android_hangup():
 
 def handle_call(contact):
     """Standard entry point used by the orchestrator. Accepts {Name, Phone} format."""
+    global _current_contact
     name  = contact["Name"]
     phone = contact["Phone"]
+    _current_contact = name
     print(f"\n--- Starting Conversational Call to {name} ---")
 
-    with open(PERSONAS_DIR / "order_update.txt", "r") as f:
+    persona_name = os.getenv("CAMPAIGN_PERSONA", "order_update")
+    with open(PERSONAS_DIR / f"{persona_name}.txt", "r", encoding="utf-8") as f:
         persona = f.read().format(customer_name=name, order_status="")
 
     android_dial(phone)
